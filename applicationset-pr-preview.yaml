@@ -1,0 +1,44 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: preview-environments
+  namespace: argocd
+spec:
+  # PRのオープン状態に応じてApplicationリソースの生成・削除を制御
+  generators:
+    - pullRequest:
+        github:
+          owner: canaan 
+          repo: k8s-my-app
+          tokenRef:
+            secretName: github-token
+            key: token
+        # Polling間隔 (Webhookを設定する場合は長めに設定可能)
+        requeueAfterSeconds: 30
+  template:
+    metadata:
+      name: 'preview-pr-{{number}}'
+      # PRクローズ時にリソースを削除するためのFinalizer
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/canaan/k8s-my-app.git'
+        # PRの最新コミットSHAを直接デプロイ対象とする
+        targetRevision: '{{head_sha}}'
+        path: manifests/overlays/preview
+        # KustomizeやHelmパラメータへ動的にPR番号やURLを注入
+        kustomize:
+          namePrefix: 'pr-{{number}}-'
+          commonLabels:
+            app.kubernetes.io/preview-pr: '{{number}}'
+      destination:
+        server: 'https://kubernetes.default.svc'
+        namespace: 'preview-pr-{{number}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
