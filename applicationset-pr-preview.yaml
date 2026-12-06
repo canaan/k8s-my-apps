@@ -9,7 +9,7 @@ spec:
     - pullRequest:
         github:
           owner: canaan 
-          repo: k8s-my-app
+          repo: k8s-my-apps
           tokenRef:
             secretName: github-token
             key: token
@@ -24,7 +24,7 @@ spec:
     spec:
       project: default
       source:
-        repoURL: 'https://github.com/canaan/k8s-my-app.git'
+        repoURL: 'https://github.com/canaan/k8s-my-apps.git'
         # PRの最新コミットSHAを直接デプロイ対象とする
         targetRevision: '{{head_sha}}'
         path: manifests/overlays/preview
